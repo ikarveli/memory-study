@@ -185,7 +185,7 @@
       margin: 1.4em 0
     }
 
-    /* hero: a field of 20 tiles; pairs light up together, like the game */
+    /* sample visual */
     .stage {
       position: relative;
       width: min(64vw, 240px);
@@ -231,7 +231,7 @@
       opacity: 0
     }
 
-    /* no flashing board during the digit test */
+    /* no visual during the test */
     #dg {
       position: absolute;
       inset: 0;
@@ -418,11 +418,10 @@
 
   <script>
     // ===== CONFIG =====
-    const ENDPOINT = "https://script.google.com/macros/s/AKfycbyiVQJMJkFn7lig0pnAVxFHB00pqIG5Wxid9ZefYspptG5D03RF0tS-_w7u8HwYUVve/exec";          // paste your Apps Script web app URL here (leave empty for local test mode)
+    const ENDPOINT = "https://script.google.com/macros/s/AKfycbyiVQJMJkFn7lig0pnAVxFHB00pqIG5Wxid9ZefYspptG5D03RF0tS-_w7u8HwYUVve/exec";
     const GAME_SECONDS = 300;
-    const POST_DAY = 14;          // the final memory test comes right after this session number
-    const MAX_LEN = 21;           // digit test ceiling (3,5,7,...,21)
-    // ==================
+    const POST_DAY = 14;
+    const MAX_LEN = 21;
 
     const KEY = "memstudy_v2", P = new URLSearchParams(location.search), TEST = P.has("test");
     const $ = id => document.getElementById(id);
@@ -434,7 +433,6 @@
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch (e) { } };
     function show(id) { ["login", "home", "digit", "game"].forEach(x => $(x).classList.toggle("hide", x !== id)); $("stage").classList.toggle("hide", id === "game"); $("stage").classList.toggle("quiet", id === "digit") }
 
-    // ---------- sync ----------
     const HDR = {
       Participants: ["timestamp", "pid", "group", "enrolled_date"],
       Logins: ["timestamp", "pid", "group", "date"],
@@ -453,7 +451,6 @@
       flushing = true;
       while (st.queue.length) {
         try {
-          // text/plain avoids a CORS preflight; the response is opaque, so a resolved fetch counts as sent
           await fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(st.queue[0]) });
           st.queue.shift(); save();
         } catch (e) { break }
@@ -480,8 +477,8 @@
       try { applyServer(await query(st.pid)) } catch (e) {/* keep last known state */ }
     }
 
-    // ---------- routing ----------
-    // Session number = sessions completed + 1. At most one session per calendar day, so a missed day is made up next time, never double-counted.
+    // routing
+    // Session number = sessions completed + 1
     const dayNum = () => P.get("day") ? +P.get("day") : st.days.length + 1;
     async function route() {
       if (!active) { show("login"); return }
@@ -518,10 +515,10 @@
       save(); route();
     };
 
-    // ---------- digit span ----------
+    // digit span
     function say(t) { const e = $("dg"); t = String(t); e.textContent = t; e.classList.toggle("sm", t.length > 1); e.classList.remove("pulse"); if (t) { void e.offsetWidth; e.classList.add("pulse") } }
     function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
-    // Digits depend only on (participant ID, length): a repeat or the final test shows identical sequences.
+    // Final test shows identical sequences.
     function makeSeq(n) { const r = mulberry(hash(st.pid + "|" + n)), s = []; while (s.length < n) { const d = Math.floor(r() * 10); if (s[s.length - 1] !== d) s.push(d) } return s }
     function ask() {
       return new Promise(res => {
@@ -532,7 +529,8 @@
     }
     async function digitTest(phase) {
       show("digit");
-      // Ascend 3,5,7,... until the first failure at length L, then test L-1 once. Span = longest length passed.
+      // Ascend 3,5,7,... until the first failure at length L, then test L-1 once. 
+      // Span = longest length passed.
       let len = 3, span = 0, second = false; const trials = [];
       while (true) {
         const seq = makeSeq(len);
@@ -551,7 +549,7 @@
       route();
     }
 
-    // ---------- memory game ----------
+    // memory game
     const NUMS = Array.from({ length: 25 }, (_, i) => String(i + 1));   // pairs use numbers 1-25 (Level 1 uses 1-10)
     let S = {};
     function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -611,7 +609,6 @@
       show("home");
     }
 
-    // hero tiles: ten pairs light up in turn
     (function () {
       const g = $("tiles"), o = [0, 13, 1, 8, 3, 17, 5, 11, 7, 16, 10, 19, 2, 14, 4, 18, 6, 12, 9, 15];
       for (let i = 0; i < 20; i++)g.appendChild(document.createElement("i"));
